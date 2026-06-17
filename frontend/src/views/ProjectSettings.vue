@@ -46,6 +46,43 @@
       </el-card>
 
       <el-card class="section">
+        <template #header><span>模型参数</span></template>
+        <el-form :model="modelForm" label-width="180px" v-loading="modelLoading">
+          <el-divider content-position="left">创作（草稿生成）</el-divider>
+          <el-form-item label="温度 Temperature">
+            <el-slider v-model="modelForm.draft_temperature" :min="0" :max="2" :step="0.1" show-input />
+          </el-form-item>
+          <el-form-item label="最大输出 Token">
+            <el-input-number v-model="modelForm.draft_max_tokens" :min="512" :max="8192" :step="512" />
+          </el-form-item>
+          <el-form-item label="Top P">
+            <el-slider v-model="modelForm.draft_top_p" :min="0" :max="1" :step="0.05" show-input />
+          </el-form-item>
+          <el-form-item label="重复惩罚">
+            <el-slider v-model="modelForm.draft_frequency_penalty" :min="0" :max="2" :step="0.1" show-input />
+          </el-form-item>
+          <el-divider content-position="left">审查/编辑</el-divider>
+          <el-form-item label="温度 Temperature">
+            <el-slider v-model="modelForm.review_temperature" :min="0" :max="2" :step="0.1" show-input />
+          </el-form-item>
+          <el-form-item label="最大输出 Token">
+            <el-input-number v-model="modelForm.review_max_tokens" :min="256" :max="4096" :step="256" />
+          </el-form-item>
+          <el-divider content-position="left">大纲建议</el-divider>
+          <el-form-item label="温度 Temperature">
+            <el-slider v-model="modelForm.suggest_temperature" :min="0" :max="2" :step="0.1" show-input />
+          </el-form-item>
+          <el-form-item label="最大输出 Token">
+            <el-input-number v-model="modelForm.suggest_max_tokens" :min="512" :max="8192" :step="512" />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" @click="saveModel">保存参数</el-button>
+            <el-button @click="loadModel">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+
+      <el-card class="section">
         <template #header><span>导出</span></template>
         <el-button @click="exportProject('txt')">导出 TXT</el-button>
         <el-button @click="exportProject('md')">导出 Markdown</el-button>
@@ -93,14 +130,20 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { projectAPI, styleAPI } from '../api'
+import { projectAPI, styleAPI, settingsAPI } from '../api'
 import { ElMessage } from 'element-plus'
 
 const route = useRoute()
 const projectId = computed(() => route.params.id)
 
 const loading = ref(true)
+const modelLoading = ref(true)
 const projectForm = ref({ name: '', pen_name: '', genre: '', description: '' })
+const modelForm = ref({
+  draft_temperature: 0.8, draft_max_tokens: 4096, draft_top_p: 0.95, draft_frequency_penalty: 0.1,
+  review_temperature: 0.3, review_max_tokens: 1024,
+  suggest_temperature: 0.7, suggest_max_tokens: 4096,
+})
 const styles = ref([])
 const presets = ref([])
 const showStyleDialog = ref(false)
@@ -112,17 +155,36 @@ const styleForm = ref({
 })
 
 onMounted(async () => {
-  const [projRes, styleRes] = await Promise.all([
+  const [projRes, styleRes, modelRes] = await Promise.all([
     projectAPI.get(projectId.value),
     styleAPI.list(projectId.value),
+    settingsAPI.getModel().catch(() => ({ data: modelForm.value })),
   ])
   projectForm.value = {
     name: projRes.data.name, pen_name: projRes.data.pen_name,
     genre: projRes.data.genre, description: projRes.data.description,
   }
   styles.value = styleRes.data
+  if (modelRes.data) modelForm.value = modelRes.data
   loading.value = false
+  modelLoading.value = false
 })
+
+async function loadModel() {
+  modelLoading.value = true
+  try {
+    const { data } = await settingsAPI.getModel()
+    modelForm.value = data
+  } catch { ElMessage.error('加载失败') }
+  modelLoading.value = false
+}
+
+async function saveModel() {
+  try {
+    await settingsAPI.updateModel(modelForm.value)
+    ElMessage.success('已保存，重启后端后生效')
+  } catch { ElMessage.error('保存失败') }
+}
 
 async function saveProject() {
   await projectAPI.update(projectId.value, projectForm.value)

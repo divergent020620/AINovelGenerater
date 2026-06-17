@@ -8,11 +8,11 @@ class DraftGenerator:
     def __init__(self, db: Session):
         self.db = db
 
-    def generate(self, chapter: Chapter, system_prompt: str, user_message: str) -> dict:
+    def generate(self, chapter: Chapter, system_prompt: str, user_message: str, **model_params) -> dict:
         chapter.status = "drafting"
         self.db.commit()
 
-        result = deepseek.chat(system_prompt, user_message, temperature=0.8)
+        result = deepseek.chat(system_prompt, user_message, **model_params)
 
         log = GenerationLog(
             chapter_id=chapter.id,

@@ -43,3 +43,14 @@ class ProjectListOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class ModelSettingsUpdate(BaseModel):
+    draft_temperature: float = 0.8
+    draft_max_tokens: int = 4096
+    draft_top_p: float = 0.95
+    draft_frequency_penalty: float = 0.1
+    review_temperature: float = 0.3
+    review_max_tokens: int = 1024
+    suggest_temperature: float = 0.7
+    suggest_max_tokens: int = 4096

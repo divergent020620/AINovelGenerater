@@ -65,3 +65,8 @@ export const styleAPI = {
   update: (styleId, data) => api.put(`/styles/${styleId}`, data),
   getPresets: () => api.get('/styles/presets'),
 }
+
+export const settingsAPI = {
+  getModel: () => api.get('/settings/model'),
+  updateModel: (data) => api.put('/settings/model', data),
+}

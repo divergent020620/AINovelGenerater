@@ -106,7 +106,7 @@ class Harness:
             self.db.commit()
 
             full_content = ""
-            for chunk in deepseek.chat_stream(system_prompt, user_message, temperature=0.8):
+            for chunk in deepseek.chat_stream(system_prompt, user_message):
                 full_content += chunk
                 yield f"data: {json.dumps({'type': 'chunk', 'text': chunk})}\n\n"
 
