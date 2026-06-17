@@ -65,12 +65,12 @@ if not exist "node_modules" (
 :: Start services
 echo [3/3] Starting services...
 echo.
-echo   Backend  → http://localhost:8002
-echo   API Docs → http://localhost:8002/docs
+echo   Backend  → http://localhost:8090
+echo   API Docs → http://localhost:8090/docs
 echo   Frontend → http://localhost:3000
 echo.
 
-start "Novel-Backend" cmd /c "cd /d %~dp0backend && uvicorn app.main:app --reload --port 8002"
+start "Novel-Backend" cmd /c "cd /d %~dp0backend && uvicorn app.main:app --reload --port 8090"
 start "Novel-Frontend" cmd /c "cd /d %~dp0frontend && npm run dev"
 
 timeout /t 5 /nobreak >nul
