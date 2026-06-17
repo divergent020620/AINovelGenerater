@@ -1,4 +1,5 @@
 import re
+from app.config import settings
 from app.models.chapter import GenerationLog
 from app.services.deepseek_client import deepseek
 
@@ -35,7 +36,7 @@ class WordCounter:
 
         user_msg = f"目标字数：{target_words}字。当前字数：{current}字。\n\n原文：\n{chapter.content}"
 
-        result = deepseek.chat(system_prompt, user_msg, temperature=0.5)
+        result = deepseek.chat(system_prompt, user_msg, temperature=settings.REVIEW_TEMPERATURE, max_tokens=settings.REVIEW_MAX_TOKENS)
         new_content = result["content"] if result["success"] else chapter.content
         new_count = WordCounter.count(new_content)
 

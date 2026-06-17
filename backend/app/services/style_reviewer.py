@@ -1,5 +1,6 @@
 import json
 from sqlalchemy.orm import Session
+from app.config import settings
 from app.models.chapter import GenerationLog
 from app.models.style import StyleProfile
 from app.engines.banned_patterns import scanner
@@ -30,7 +31,8 @@ class StyleReviewer:
             result = deepseek.chat(
                 StyleEngine.STYLE_REVIEW_PROMPT,
                 f"审查以下章节正文：\n\n{chapter_content[:3000]}",
-                temperature=0.3,
+                temperature=settings.REVIEW_TEMPERATURE,
+                max_tokens=settings.REVIEW_MAX_TOKENS,
             )
             ai_review = result["content"] if result["success"] else "AI审查调用失败"
 

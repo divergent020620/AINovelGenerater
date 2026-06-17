@@ -7,6 +7,7 @@ from app.schemas.outline import (
     OutlineNodeCreate, OutlineNodeUpdate, OutlineNodeOut,
     OutlineReorder, OutlineSuggestRequest,
 )
+from app.config import settings
 from app.services.deepseek_client import deepseek
 
 router = APIRouter(tags=["outlines"])
@@ -145,7 +146,7 @@ def suggest_outline(project_id: str, data: OutlineSuggestRequest, db: Session = 
 
 只输出 JSON，不要任何解释文字。"""
 
-    result = deepseek.chat(prompt, "请生成大纲 JSON", temperature=0.7)
+    result = deepseek.chat(prompt, "请生成大纲 JSON", temperature=settings.SUGGEST_TEMPERATURE, max_tokens=settings.SUGGEST_MAX_TOKENS)
     return {
         "suggestion": result["content"],
         "success": result["success"],

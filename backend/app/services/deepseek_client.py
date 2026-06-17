@@ -10,19 +10,25 @@ class DeepSeekClient:
         self.base_url = settings.DEEPSEEK_BASE_URL.rstrip("/")
         self.timeout = httpx.Timeout(120.0)
 
-    def chat(self, system_prompt: str, user_message: str, temperature: float = 0.8) -> dict:
+    def chat(self, system_prompt: str, user_message: str, temperature: float | None = None, max_tokens: int | None = None, top_p: float | None = None) -> dict:
+        temp = temperature if temperature is not None else settings.DRAFT_TEMPERATURE
+        mt = max_tokens if max_tokens is not None else settings.DRAFT_MAX_TOKENS
+        tp = top_p if top_p is not None else settings.DRAFT_TOP_P
+
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
         }
         payload = {
-            "model": "deepseek-chat",
+            "model": settings.DEEPSEEK_MODEL,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_message},
             ],
-            "temperature": temperature,
-            "max_tokens": 4096,
+            "temperature": temp,
+            "max_tokens": mt,
+            "top_p": tp,
+            "frequency_penalty": settings.DRAFT_FREQUENCY_PENALTY,
         }
 
         start = time.time()
@@ -65,19 +71,25 @@ class DeepSeekClient:
             "error": last_error,
         }
 
-    def chat_stream(self, system_prompt: str, user_message: str, temperature: float = 0.8):
+    def chat_stream(self, system_prompt: str, user_message: str, temperature: float | None = None, max_tokens: int | None = None, top_p: float | None = None):
+        temp = temperature if temperature is not None else settings.DRAFT_TEMPERATURE
+        mt = max_tokens if max_tokens is not None else settings.DRAFT_MAX_TOKENS
+        tp = top_p if top_p is not None else settings.DRAFT_TOP_P
+
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
         }
         payload = {
-            "model": "deepseek-chat",
+            "model": settings.DEEPSEEK_MODEL,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_message},
             ],
-            "temperature": temperature,
-            "max_tokens": 4096,
+            "temperature": temp,
+            "max_tokens": mt,
+            "top_p": tp,
+            "frequency_penalty": settings.DRAFT_FREQUENCY_PENALTY,
             "stream": True,
         }
 
