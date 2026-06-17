@@ -1,0 +1,38 @@
+[
+  {
+    "id": "fast_paced",
+    "name": "爽文快节奏",
+    "rules": {
+      "tone": "第三人称，快节奏，杀伐果断，对话干脆",
+      "banned_patterns": [],
+      "banned_patterns_enabled": true,
+      "dialogue_rules": "主角话少行动多，一句话不超过30字；反派话多自大突出反差；路人对话简短带情绪",
+      "sentence_rules": "战斗/冲突场景短句连击（5-15字），日常过渡段落句子正常节奏。一段不超过4句话。偶尔一句话成段制造冲击力。",
+      "custom_instructions": "爽点前置，一章至少一个打脸/突破/反转。描写从简，多用行动和对话代替心理描写。禁止大段景物和背景铺陈。"
+    }
+  },
+  {
+    "id": "classical",
+    "name": "古风文雅",
+    "rules": {
+      "tone": "第三人称，文白夹杂，意境深远，留白克制",
+      "banned_patterns": [],
+      "banned_patterns_enabled": true,
+      "dialogue_rules": "对话可适度文言化，长者言简意赅，青年角色口语化但不用现代词汇",
+      "sentence_rules": "句子长短随心，偶用四六骈句，景色描写服务于氛围而非堆砌辞藻",
+      "custom_instructions": "避免现代比喻和网络用语。战斗描写注重意境而非招式名。人物称呼保持古风（公子、道友、阁下）。"
+    }
+  },
+  {
+    "id": "urban_light",
+    "name": "都市轻小说",
+    "rules": {
+      "tone": "第一或第三人称，轻松幽默，偶尔吐槽，节奏明快",
+      "banned_patterns": [],
+      "banned_patterns_enabled": true,
+      "dialogue_rules": "对话自然口语化，允许适当网络用语。用对话推进剧情为主，旁白为辅。",
+      "sentence_rules": "段落偏短，轻松段子类内容句子快节奏。日常描写可以碎一点，对话多的时候一段一句。",
+      "custom_instructions": "适当使用内心独白和OS吐槽。幽默感靠角色反应和吐槽，不靠作者旁白强行搞笑。"
+    }
+  }
+]
