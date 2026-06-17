@@ -1,6 +1,7 @@
 import json
 import re
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.outline import OutlineNode
@@ -18,6 +19,16 @@ def generate_chapter(outline_node_id: str, db: Session = Depends(get_db)):
     if result["success"]:
         return result
     raise HTTPException(status_code=500, detail=result.get("error", "生成失败"))
+
+
+@router.post("/chapters/generate/{outline_node_id}/stream")
+def generate_chapter_stream(outline_node_id: str, db: Session = Depends(get_db)):
+    harness = Harness(db)
+    return StreamingResponse(
+        harness.run_stream(outline_node_id),
+        media_type="text/event-stream",
+        headers={"X-Accel-Buffering": "no", "Cache-Control": "no-cache"},
+    )
 
 
 @router.get("/chapters/{chapter_id}")

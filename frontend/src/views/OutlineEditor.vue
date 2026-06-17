@@ -112,6 +112,35 @@
         <el-button type="primary" @click="doSuggest" :disabled="!project?.description">生成建议</el-button>
       </template>
     </el-dialog>
+
+    <!-- Stream Writing Dialog -->
+    <el-dialog
+      v-model="showStreamDialog"
+      title="AI 正在创作…"
+      width="750px"
+      :close-on-click-modal="false"
+      :close-on-press-escape="false"
+      :show-close="!!streamDone"
+      @close="closeStreamDialog"
+    >
+      <div class="stream-container">
+        <div class="stream-status">
+          <el-tag :type="streamDone ? 'success' : 'warning'">{{ streamStage }}</el-tag>
+        </div>
+        <div v-if="streamFindings" class="stream-findings">
+          <div v-if="streamFindings.banned_findings?.length" class="stream-alert">
+            检测到 {{ streamFindings.banned_findings.length }} 处 AI 痕迹
+          </div>
+        </div>
+        <div class="stream-text" ref="streamTextEl">{{ streamText }}</div>
+      </div>
+      <template #footer>
+        <el-button v-if="streamDone" type="primary" @click="closeStreamDialog">
+          查看详情
+        </el-button>
+        <el-button v-else disabled>生成中…</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -129,6 +158,11 @@ const treeData = ref([])
 const selectedNode = ref(null)
 const editForm = ref({ title: '', summary: '', target_word_count: 3000, notes: '' })
 const generating = ref(false)
+const showStreamDialog = ref(false)
+const streamText = ref('')
+const streamStage = ref('')
+const streamFindings = ref(null)
+const streamDone = ref(null)
 const suggestLoading = ref(false)
 const suggestDialogVisible = ref(false)
 const suggestForm = ref({ volume_count: 3, chapters_per_volume: 10, description: '', genre: '' })
@@ -209,24 +243,53 @@ async function deleteNode() {
 
 async function generateChapter() {
   generating.value = true
-  try {
-    const { data } = await chapterAPI.generate(selectedNode.value.id)
-    if (data.auto_approved) {
-      ElMessage.success('章节已自动生成并通过')
-    } else {
-      ElMessage.success('章节生成完毕，请在审核工作台中查看')
-    }
-    await loadTree()
-    if (!data.auto_approved) {
-      const { data: chapterData } = await chapterAPI.get(data.chapter_id)
-      if (chapterData?.chapter?.id) {
-        router.push(`/project/${projectId.value}/review/${chapterData.chapter.id}`)
+  streamText.value = ''
+  streamStage.value = '正在准备上下文…'
+  streamFindings.value = null
+  streamDone.value = null
+  showStreamDialog.value = true
+
+  chapterAPI.generateStream(
+    selectedNode.value.id,
+    (text, meta) => {
+      if (meta) {
+        if (meta.stage) {
+          const stages = {
+            context: '正在准备上下文…',
+            drafting: 'AI 正在创作中…',
+            draft_done: `创作完成（${meta.word_count || 0} 字）`,
+            reviewing: '正在风格审查…',
+            counting: '正在统计字数…',
+          }
+          streamStage.value = stages[meta.stage] || meta.stage
+        }
+        if (meta.banned_findings !== undefined) {
+          streamFindings.value = meta
+        }
       }
+      if (text) {
+        streamText.value += text
+      }
+    },
+    (result) => {
+      streamDone.value = result
+      streamStage.value = result.auto_approved ? '已自动通过' : '等待审核'
+      ElMessage.success('章节生成完毕')
+      loadTree()
+    },
+    (err) => {
+      ElMessage.error('生成失败: ' + err.message)
+      showStreamDialog.value = false
+      generating.value = false
     }
-  } catch (e) {
-    ElMessage.error('生成失败: ' + (e.response?.data?.detail || e.message))
-  } finally {
-    generating.value = false
+  )
+}
+
+function closeStreamDialog() {
+  showStreamDialog.value = false
+  generating.value = false
+  if (streamDone.value && !streamDone.value.auto_approved) {
+    router.push(`/project/${projectId.value}/review/${streamDone.value.chapter_id}`)
   }
 }
 
@@ -310,4 +373,9 @@ function statusText(s) {
 .suggest-result { margin-top: 16px; }
 .suggest-result pre { max-height: 300px; overflow-y: auto; background: #f5f5f5; padding: 12px; border-radius: 4px; font-size: 13px; white-space: pre-wrap; }
 .header-actions { display: flex; gap: 8px; }
+.stream-container { display: flex; flex-direction: column; gap: 12px; }
+.stream-status { text-align: center; }
+.stream-findings { text-align: center; }
+.stream-alert { color: #f56c6c; font-size: 13px; }
+.stream-text { max-height: 450px; overflow-y: auto; white-space: pre-wrap; line-height: 2; font-size: 15px; background: #fafafa; padding: 16px; border-radius: 4px; border: 1px solid #eee; }
 </style>

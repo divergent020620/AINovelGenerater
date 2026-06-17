@@ -24,6 +24,34 @@ export const outlineAPI = {
 
 export const chapterAPI = {
   generate: (outlineNodeId) => api.post(`/chapters/generate/${outlineNodeId}`),
+  generateStream: (outlineNodeId, onChunk, onDone, onError) => {
+    const url = `/api/v1/chapters/generate/${outlineNodeId}/stream`
+    return fetch(url, { method: 'POST' }).then(async (resp) => {
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+      const reader = resp.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() || ''
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const event = JSON.parse(line.slice(6))
+              if (event.type === 'chunk') onChunk(event.text)
+              else if (event.type === 'done') onDone(event)
+              else if (event.type === 'review') onChunk(null, event)
+              else if (event.type === 'stage') onChunk(null, { stage: event.stage })
+              else if (event.type === 'error') onError(new Error(event.message))
+            } catch {}
+          }
+        }
+      }
+    })
+  },
   get: (chapterId) => api.get(`/chapters/${chapterId}`),
   approve: (chapterId) => api.post(`/chapters/${chapterId}/approve`),
   reject: (chapterId) => api.post(`/chapters/${chapterId}/reject`),
