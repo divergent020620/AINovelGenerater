@@ -22,7 +22,7 @@ def generate_chapter(outline_node_id: str, db: Session = Depends(get_db)):
 
 
 @router.post("/chapters/generate/{outline_node_id}/stream")
-def generate_chapter_stream(outline_node_id: str, db: Session = Depends(get_db)):
+async def generate_chapter_stream(outline_node_id: str, db: Session = Depends(get_db)):
     harness = Harness(db)
     return StreamingResponse(
         harness.run_stream(outline_node_id),

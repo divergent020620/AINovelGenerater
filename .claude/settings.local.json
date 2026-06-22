@@ -35,7 +35,8 @@
       "Bash(python -c \"from app.routers.outlines import router; print\\('Outlines router loaded OK'\\)\")",
       "Bash(python -c \"from app.routers.chapters import router; print\\('Chapters router loaded OK'\\)\")",
       "Bash(python -c \"from app.routers.styles import router; from app.routers.export import router; print\\('Both routers loaded OK'\\)\")",
-      "Bash(curl -s http://localhost:8000/api/health)"
+      "Bash(curl -s http://localhost:8000/api/health)",
+      "Bash(netstat -ano)"
     ]
   }
 }

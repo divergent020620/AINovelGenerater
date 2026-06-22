@@ -5,31 +5,87 @@ load_dotenv()
 
 
 class Settings:
-    # DeepSeek API
-    DEEPSEEK_API_KEY: str = os.getenv("DEEPSEEK_API_KEY", "")
-    DEEPSEEK_BASE_URL: str = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1").strip()
-    DEEPSEEK_MODEL: str = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
+    # DeepSeek API — dynamic, reads env each time
+    @property
+    def DEEPSEEK_API_KEY(self) -> str:
+        return os.getenv("DEEPSEEK_API_KEY", "")
+
+    @property
+    def DEEPSEEK_BASE_URL(self) -> str:
+        return os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1").strip()
+
+    @property
+    def DEEPSEEK_MODEL(self) -> str:
+        return os.getenv("DEEPSEEK_MODEL", "deepseek-v4-flash")
 
     # Model parameters — drafts (creative writing)
-    DRAFT_TEMPERATURE: float = float(os.getenv("DRAFT_TEMPERATURE", "0.8"))
-    DRAFT_MAX_TOKENS: int = int(os.getenv("DRAFT_MAX_TOKENS", "4096"))
-    DRAFT_TOP_P: float = float(os.getenv("DRAFT_TOP_P", "0.95"))
-    DRAFT_FREQUENCY_PENALTY: float = float(os.getenv("DRAFT_FREQUENCY_PENALTY", "0.1"))
+    @property
+    def DRAFT_TEMPERATURE(self) -> float:
+        return float(os.getenv("DRAFT_TEMPERATURE", "0.85"))
+
+    @property
+    def DRAFT_MAX_TOKENS(self) -> int:
+        return int(os.getenv("DRAFT_MAX_TOKENS", "16384"))
+
+    @property
+    def DRAFT_TOP_P(self) -> float:
+        return float(os.getenv("DRAFT_TOP_P", "0.9"))
+
+    @property
+    def DRAFT_FREQUENCY_PENALTY(self) -> float:
+        return float(os.getenv("DRAFT_FREQUENCY_PENALTY", "0.2"))
 
     # Model parameters — reviews & edits (precise, conservative)
-    REVIEW_TEMPERATURE: float = float(os.getenv("REVIEW_TEMPERATURE", "0.3"))
-    REVIEW_MAX_TOKENS: int = int(os.getenv("REVIEW_MAX_TOKENS", "1024"))
+    @property
+    def REVIEW_TEMPERATURE(self) -> float:
+        return float(os.getenv("REVIEW_TEMPERATURE", "0.25"))
+
+    @property
+    def REVIEW_MAX_TOKENS(self) -> int:
+        return int(os.getenv("REVIEW_MAX_TOKENS", "4096"))
 
     # Model parameters — outline suggestions (structured)
-    SUGGEST_TEMPERATURE: float = float(os.getenv("SUGGEST_TEMPERATURE", "0.7"))
-    SUGGEST_MAX_TOKENS: int = int(os.getenv("SUGGEST_MAX_TOKENS", "4096"))
+    @property
+    def SUGGEST_TEMPERATURE(self) -> float:
+        return float(os.getenv("SUGGEST_TEMPERATURE", "0.7"))
+
+    @property
+    def SUGGEST_MAX_TOKENS(self) -> int:
+        return int(os.getenv("SUGGEST_MAX_TOKENS", "32768"))
+
+    # Thinking / reasoning mode (for deepseek-reasoner)
+    @property
+    def THINKING_MODE(self) -> bool:
+        return os.getenv("THINKING_MODE", "false").lower() == "true"
+
+    @property
+    def THINKING_BUDGET(self) -> int:
+        return int(os.getenv("THINKING_BUDGET", "16000"))
+
+    @property
+    def REASONING_EFFORT(self) -> str:
+        return os.getenv("REASONING_EFFORT", "high")
 
     # MySQL
-    MYSQL_HOST: str = os.getenv("MYSQL_HOST", "localhost")
-    MYSQL_PORT: int = int(os.getenv("MYSQL_PORT", "3306"))
-    MYSQL_USER: str = os.getenv("MYSQL_USER", "root")
-    MYSQL_PASSWORD: str = os.getenv("MYSQL_PASSWORD", "")
-    MYSQL_DATABASE: str = os.getenv("MYSQL_DATABASE", "novel_harness")
+    @property
+    def MYSQL_HOST(self) -> str:
+        return os.getenv("MYSQL_HOST", "localhost")
+
+    @property
+    def MYSQL_PORT(self) -> int:
+        return int(os.getenv("MYSQL_PORT", "3306"))
+
+    @property
+    def MYSQL_USER(self) -> str:
+        return os.getenv("MYSQL_USER", "root")
+
+    @property
+    def MYSQL_PASSWORD(self) -> str:
+        return os.getenv("MYSQL_PASSWORD", "")
+
+    @property
+    def MYSQL_DATABASE(self) -> str:
+        return os.getenv("MYSQL_DATABASE", "novel_harness")
 
     @property
     def database_url(self) -> str:

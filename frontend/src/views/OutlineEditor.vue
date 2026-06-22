@@ -104,8 +104,9 @@
         </el-form-item>
       </el-form>
       <div v-if="suggestResult" class="suggest-result">
+        <div v-if="suggestLoading" class="suggest-streaming-hint">AI 正在生成大纲，请稍候…</div>
         <pre>{{ suggestResult }}</pre>
-        <el-button type="primary" @click="applySuggestion">应用此大纲</el-button>
+        <el-button v-if="!suggestLoading" type="primary" @click="applySuggestion">应用此大纲</el-button>
       </div>
       <template #footer>
         <el-button @click="suggestDialogVisible = false">取消</el-button>
@@ -301,32 +302,83 @@ async function suggestOutline() {
 
 async function doSuggest() {
   suggestLoading.value = true
+  suggestResult.value = ''
   try {
-    const { data } = await outlineAPI.suggest(projectId.value, {
-      description: suggestForm.value.description || project.value?.description,
-      genre: suggestForm.value.genre || project.value?.genre,
-      volume_count: suggestForm.value.volume_count,
-      chapters_per_volume: suggestForm.value.chapters_per_volume,
-    })
-    suggestResult.value = data.suggestion
+    outlineAPI.suggestStream(
+      projectId.value,
+      {
+        description: suggestForm.value.description || project.value?.description,
+        genre: suggestForm.value.genre || project.value?.genre,
+        volume_count: suggestForm.value.volume_count,
+        chapters_per_volume: suggestForm.value.chapters_per_volume,
+      },
+      (text) => {
+        suggestResult.value += text
+      },
+      (result) => {
+        if (!result.success) {
+          ElMessage.error('大纲生成失败')
+        }
+        suggestLoading.value = false
+      },
+      (err) => {
+        ElMessage.error('生成失败: ' + err.message)
+        suggestLoading.value = false
+      }
+    )
   } catch {
     ElMessage.error('生成建议失败')
-  } finally {
     suggestLoading.value = false
+  }
+}
+
+function normalizeNode(raw) {
+  // Accept both full keys (level, title, summary...) and compact keys (l, t, s, c, w)
+  return {
+    level: raw.level || raw.l || '',
+    title: raw.title || raw.t || '',
+    summary: raw.summary || raw.s || '',
+    target_word_count: raw.target_word_count || raw.w || 1000,
+    children: (raw.children || raw.c || []).map(normalizeNode),
   }
 }
 
 async function applySuggestion() {
   try {
     let jsonStr = suggestResult.value
+    // Strip markdown code fences
     jsonStr = jsonStr.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
+    // Find the outermost JSON array
+    const match = jsonStr.match(/(\[[\s\S]*\])/)
+    if (!match) throw new Error('未找到JSON数组')
+    jsonStr = match[1]
+    // Try to salvage truncated JSON by closing open brackets
+    try { JSON.parse(jsonStr) } catch {
+      let openArrays = 0, openObjects = 0, inString = false, escaped = false
+      for (const ch of jsonStr) {
+        if (escaped) { escaped = false; continue }
+        if (ch === '\\') { escaped = true; continue }
+        if (ch === '"' && !escaped) { inString = !inString; continue }
+        if (inString) continue
+        if (ch === '[') openArrays++
+        if (ch === ']') openArrays--
+        if (ch === '{') openObjects++
+        if (ch === '}') openObjects--
+      }
+      jsonStr += '}'.repeat(openObjects) + ']'.repeat(openArrays)
+      try { JSON.parse(jsonStr) } catch (e2) {
+        // Still broken — show what was received and let user know
+        ElMessage.error('大纲 JSON 被截断，请减少卷/章数量后重试，或手动复制内容。已生成的内容显示在下方。')
+        return
+      }
+    }
     const outlineJson = JSON.parse(jsonStr)
-    await importOutline(outlineJson)
+    await importOutline(outlineJson.map(normalizeNode))
     suggestDialogVisible.value = false
     await loadTree()
     ElMessage.success('大纲已导入')
-  } catch {
-    ElMessage.error('解析大纲JSON失败，请检查AI返回内容')
+  } catch (e) {
+    ElMessage.error('解析大纲JSON失败: ' + (e.message || '请检查AI返回内容'))
   }
 }
 

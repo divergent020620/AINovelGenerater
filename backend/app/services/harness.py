@@ -81,7 +81,7 @@ class Harness:
             self.db.rollback()
             return {"success": False, "error": str(e)}
 
-    def run_stream(self, outline_node_id: str):
+    async def run_stream(self, outline_node_id: str):
         chapter_node = self.db.query(OutlineNode).filter_by(id=outline_node_id).first()
         if not chapter_node or chapter_node.level != "chapter":
             yield f"data: {json.dumps({'type': 'error', 'message': '节点不存在'})}\n\n"
@@ -106,7 +106,7 @@ class Harness:
             self.db.commit()
 
             full_content = ""
-            for chunk in deepseek.chat_stream(system_prompt, user_message):
+            async for chunk in deepseek.chat_stream(system_prompt, user_message):
                 full_content += chunk
                 yield f"data: {json.dumps({'type': 'chunk', 'text': chunk})}\n\n"
 

@@ -48,12 +48,34 @@
       <el-card class="section">
         <template #header><span>模型参数</span></template>
         <el-form :model="modelForm" label-width="180px" v-loading="modelLoading">
+          <el-divider content-position="left">模型选择</el-divider>
+          <el-form-item label="模型">
+            <el-select v-model="modelForm.model" style="width: 280px">
+              <el-option label="V4 Flash — 快速、成本低" value="deepseek-v4-flash" />
+              <el-option label="V4 Pro — 质量更高" value="deepseek-v4-pro" />
+            </el-select>
+            <div class="form-tip">Flash: 输入1元/百万tokens，输出2元 | Pro: 输入3元，输出6元。上下文 1M，最大输出 384K</div>
+          </el-form-item>
+          <el-form-item label="思考模式">
+            <el-switch v-model="modelForm.thinking_mode" active-text="开启" inactive-text="关闭" />
+            <div class="form-tip">开启后模型先思考再输出，适合复杂剧情设计</div>
+          </el-form-item>
+          <el-form-item label="思考强度" v-if="modelForm.thinking_mode">
+            <el-radio-group v-model="modelForm.reasoning_effort">
+              <el-radio value="high">高 (high)</el-radio>
+              <el-radio value="max">最大 (max)</el-radio>
+            </el-radio-group>
+            <div class="form-tip">max 思考更深但耗时更长、消耗更多 token</div>
+          </el-form-item>
+          <el-form-item label="思考预算 (tokens)" v-if="modelForm.thinking_mode">
+            <el-slider v-model="modelForm.thinking_budget" :min="4000" :max="32000" :step="4000" show-input />
+          </el-form-item>
           <el-divider content-position="left">创作（草稿生成）</el-divider>
           <el-form-item label="温度 Temperature">
             <el-slider v-model="modelForm.draft_temperature" :min="0" :max="2" :step="0.1" show-input />
           </el-form-item>
           <el-form-item label="最大输出 Token">
-            <el-input-number v-model="modelForm.draft_max_tokens" :min="512" :max="8192" :step="512" />
+            <el-input-number v-model="modelForm.draft_max_tokens" :min="512" :max="32768" :step="512" />
           </el-form-item>
           <el-form-item label="Top P">
             <el-slider v-model="modelForm.draft_top_p" :min="0" :max="1" :step="0.05" show-input />
@@ -66,14 +88,14 @@
             <el-slider v-model="modelForm.review_temperature" :min="0" :max="2" :step="0.1" show-input />
           </el-form-item>
           <el-form-item label="最大输出 Token">
-            <el-input-number v-model="modelForm.review_max_tokens" :min="256" :max="4096" :step="256" />
+            <el-input-number v-model="modelForm.review_max_tokens" :min="256" :max="8192" :step="256" />
           </el-form-item>
           <el-divider content-position="left">大纲建议</el-divider>
           <el-form-item label="温度 Temperature">
             <el-slider v-model="modelForm.suggest_temperature" :min="0" :max="2" :step="0.1" show-input />
           </el-form-item>
           <el-form-item label="最大输出 Token">
-            <el-input-number v-model="modelForm.suggest_max_tokens" :min="512" :max="8192" :step="512" />
+            <el-input-number v-model="modelForm.suggest_max_tokens" :min="512" :max="65536" :step="1024" />
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="saveModel">保存参数</el-button>
@@ -140,9 +162,10 @@ const loading = ref(true)
 const modelLoading = ref(true)
 const projectForm = ref({ name: '', pen_name: '', genre: '', description: '' })
 const modelForm = ref({
-  draft_temperature: 0.8, draft_max_tokens: 4096, draft_top_p: 0.95, draft_frequency_penalty: 0.1,
-  review_temperature: 0.3, review_max_tokens: 1024,
-  suggest_temperature: 0.7, suggest_max_tokens: 4096,
+  model: 'deepseek-v4-flash', thinking_mode: false, thinking_budget: 16000, reasoning_effort: 'high',
+  draft_temperature: 0.85, draft_max_tokens: 16384, draft_top_p: 0.9, draft_frequency_penalty: 0.2,
+  review_temperature: 0.25, review_max_tokens: 4096,
+  suggest_temperature: 0.7, suggest_max_tokens: 32768,
 })
 const styles = ref([])
 const presets = ref([])
@@ -276,4 +299,5 @@ async function exportProject(fmt) {
 .preset-item { padding: 12px; border-bottom: 1px solid #f5f5f5; cursor: pointer; }
 .preset-item:hover { background: #f5f7fa; }
 .preset-item p { margin: 4px 0 0; font-size: 13px; color: #666; }
+.form-tip { font-size: 12px; color: #999; margin-top: 4px; }
 </style>

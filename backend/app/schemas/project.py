@@ -47,10 +47,14 @@ class ProjectListOut(BaseModel):
 
 class ModelSettingsUpdate(BaseModel):
     draft_temperature: float = 0.8
-    draft_max_tokens: int = 4096
+    draft_max_tokens: int = 16384
     draft_top_p: float = 0.95
     draft_frequency_penalty: float = 0.1
     review_temperature: float = 0.3
-    review_max_tokens: int = 1024
+    review_max_tokens: int = 4096
     suggest_temperature: float = 0.7
-    suggest_max_tokens: int = 4096
+    suggest_max_tokens: int = 32768
+    model: str = "deepseek-chat"
+    thinking_mode: bool = False
+    thinking_budget: int = 16000
+    reasoning_effort: str = "high"

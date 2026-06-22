@@ -102,6 +102,7 @@ def _get_env_path():
 def get_model_settings():
     path = _get_env_path()
     defaults = {
+        "DEEPSEEK_MODEL": app_settings.DEEPSEEK_MODEL,
         "DRAFT_TEMPERATURE": str(app_settings.DRAFT_TEMPERATURE),
         "DRAFT_MAX_TOKENS": str(app_settings.DRAFT_MAX_TOKENS),
         "DRAFT_TOP_P": str(app_settings.DRAFT_TOP_P),
@@ -110,6 +111,9 @@ def get_model_settings():
         "REVIEW_MAX_TOKENS": str(app_settings.REVIEW_MAX_TOKENS),
         "SUGGEST_TEMPERATURE": str(app_settings.SUGGEST_TEMPERATURE),
         "SUGGEST_MAX_TOKENS": str(app_settings.SUGGEST_MAX_TOKENS),
+        "THINKING_MODE": "true" if app_settings.THINKING_MODE else "false",
+        "THINKING_BUDGET": str(app_settings.THINKING_BUDGET),
+        "REASONING_EFFORT": app_settings.REASONING_EFFORT,
     }
     values = dict(defaults)
     if os.path.exists(path):
@@ -120,6 +124,7 @@ def get_model_settings():
                 if key in defaults:
                     values[key] = val.strip()
     return {
+        "model": values.get("DEEPSEEK_MODEL", "deepseek-chat"),
         "draft_temperature": float(values["DRAFT_TEMPERATURE"]),
         "draft_max_tokens": int(values["DRAFT_MAX_TOKENS"]),
         "draft_top_p": float(values["DRAFT_TOP_P"]),
@@ -128,6 +133,9 @@ def get_model_settings():
         "review_max_tokens": int(values["REVIEW_MAX_TOKENS"]),
         "suggest_temperature": float(values["SUGGEST_TEMPERATURE"]),
         "suggest_max_tokens": int(values["SUGGEST_MAX_TOKENS"]),
+        "thinking_mode": values.get("THINKING_MODE", "false").lower() == "true",
+        "thinking_budget": int(values.get("THINKING_BUDGET", "16000")),
+        "reasoning_effort": values.get("REASONING_EFFORT", "high"),
     }
 
 
@@ -140,6 +148,7 @@ def update_model_settings(data: ModelSettingsUpdate):
         lines = f.readlines()
 
     updates = {
+        "DEEPSEEK_MODEL": data.model,
         "DRAFT_TEMPERATURE": str(data.draft_temperature),
         "DRAFT_MAX_TOKENS": str(data.draft_max_tokens),
         "DRAFT_TOP_P": str(data.draft_top_p),
@@ -148,6 +157,9 @@ def update_model_settings(data: ModelSettingsUpdate):
         "REVIEW_MAX_TOKENS": str(data.review_max_tokens),
         "SUGGEST_TEMPERATURE": str(data.suggest_temperature),
         "SUGGEST_MAX_TOKENS": str(data.suggest_max_tokens),
+        "THINKING_MODE": "true" if data.thinking_mode else "false",
+        "THINKING_BUDGET": str(data.thinking_budget),
+        "REASONING_EFFORT": data.reasoning_effort,
     }
 
     pending = dict(updates)

@@ -1,3 +1,5 @@
+import json
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
@@ -110,45 +112,80 @@ def reorder_outline(data: OutlineReorder, db: Session = Depends(get_db)):
     return {"ok": True}
 
 
-@router.post("/projects/{project_id}/outline/suggest")
-def suggest_outline(project_id: str, data: OutlineSuggestRequest, db: Session = Depends(get_db)):
-    prompt = f"""你是一位资深的网络小说大纲策划人。请为以下小说构思一个完整的三层大纲（卷 → 章 → 节）。
+def _build_suggest_prompt(data: OutlineSuggestRequest) -> tuple[str, str]:
+    system = """你是顶级网文大纲策划人，为起点/番茄小说设计章纲。你设计的章纲以"章"为最小叙事单元——每章只讲一件事、一个场景。
 
-小说设定：
-- 书名：小说
+## 粒度标准（铁律）
+- 1 卷 = 一个完整故事弧（如"外门风云""宗门大比""秘境探险"），8-15 章
+- 1 章 = 一个具体事件/场景（如"第一次炼丹失败""深夜撞见师姐秘密"），约 2000-4000 字
+- 1 节 = 事件中的一个步骤/镜头（如"收集药材"→"开炉起火"→"炸炉逃走"），约 1000-1500 字
+
+## 错误 vs 正确
+❌ 错误："第一章：主角加入宗门，通过考核，获得功法，结识师兄"
+   → 这是 4 章的事，挤进 1 章了！
+✅ 正确：
+   第一章「报名处碰壁」— 报名被拒，因资质评为下等
+   第二章「展露天资」— 意外触发测试石碑异象，惊动长老
+   第三章「破格录取」— 长老破例收入门下，但引来同门嫉妒
+   第四章「下马威」— 师兄故意刁难，分配杂役工作
+
+## 要求
+- 每章标题是具体场景（人物+动作+冲突），不是抽象概括
+- 每节摘要写这个镜头里"发生了什么"，不是"本章要讲什么"
+- 章节之间要有因果链条——前一章的事件导致后一章的冲突
+- 每卷要有清晰的三段结构：铺垫（前30%章）→ 冲突升级（中40%章）→ 高潮/转折（后30%章）
+- 直接输出紧凑 JSON，不要任何解释、markdown 标记"""
+    user = f"""小说设定：
 - 题材：{data.genre}
 - 故事核心：{data.description}
 
-要求：
-1. 生成 {data.volume_count} 卷，每卷 {data.chapters_per_volume} 章，每章 2-3 节
-2. 每节需有 1-2 句话的内容摘要
-3. 用 JSON 格式输出，结构如下：
-```json
+按照上述粒度标准，生成 {data.volume_count} 卷，每卷 {data.chapters_per_volume} 章，每章 2-3 节。
+
+紧凑 JSON 格式（l=level, t=title, s=summary, c=children, w=target_word_count）：
+
 [
-  {{{{
-    "level": "volume",
-    "title": "第一卷标题",
-    "summary": "本卷简介",
-    "children": [
-      {{{{
-        "level": "chapter",
-        "title": "第一章标题",
-        "summary": "本章简介",
-        "children": [
-          {{{{ "level": "section", "title": "第1节标题", "summary": "本节内容摘要", "target_word_count": 1000 }}}},
-          {{{{ "level": "section", "title": "第2节标题", "summary": "本节内容摘要", "target_word_count": 1000 }}}}
+  {{
+    "l": "volume", "t": "卷标题（如：外门风云）", "s": "本卷的主要冲突和走向",
+    "c": [
+      {{
+        "l": "chapter", "t": "章标题（具体场景如：报名处碰壁）", "s": "这一章发生的具体事件",
+        "c": [
+          {{ "l": "section", "t": "节标题", "s": "本节的场景/动作/对话内容", "w": 1000 }},
+          {{ "l": "section", "t": "节标题", "s": "本节的场景/动作/对话内容", "w": 1000 }}
         ]
-      }}}}
+      }}
     ]
-  }}}}
+  }}
 ]
-```
 
-只输出 JSON，不要任何解释文字。"""
+只输出纯 JSON 数组，不要 ``` 包裹。"""
+    return system, user
 
-    result = deepseek.chat(prompt, "请生成大纲 JSON", temperature=settings.SUGGEST_TEMPERATURE, max_tokens=settings.SUGGEST_MAX_TOKENS)
+
+@router.post("/projects/{project_id}/outline/suggest")
+def suggest_outline(project_id: str, data: OutlineSuggestRequest, db: Session = Depends(get_db)):
+    system, user = _build_suggest_prompt(data)
+    result = deepseek.chat(system, user, temperature=settings.SUGGEST_TEMPERATURE, max_tokens=settings.SUGGEST_MAX_TOKENS)
     return {
         "suggestion": result["content"],
         "success": result["success"],
         "error": result.get("error"),
     }
+
+
+@router.post("/projects/{project_id}/outline/suggest/stream")
+async def suggest_outline_stream(project_id: str, data: OutlineSuggestRequest):
+    from starlette.responses import StreamingResponse
+    system, user = _build_suggest_prompt(data)
+
+    async def event_stream():
+        full = ""
+        try:
+            async for chunk in deepseek.chat_stream(system, user, temperature=settings.SUGGEST_TEMPERATURE, max_tokens=settings.SUGGEST_MAX_TOKENS):
+                full += chunk
+                yield f"data: {json.dumps({'type': 'chunk', 'text': chunk})}\n\n"
+            yield f"data: {json.dumps({'type': 'done', 'success': True, 'full_text': full})}\n\n"
+        except Exception as e:
+            yield f"data: {json.dumps({'type': 'error', 'message': str(e)})}\n\n"
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")

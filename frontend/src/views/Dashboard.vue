@@ -14,15 +14,14 @@
           :key="p.id"
           class="project-card"
           shadow="hover"
-          @click="$router.push(`/project/${p.id}/outline`)"
         >
           <template #header>
             <div class="card-header">
-              <span class="card-title">{{ p.name }}</span>
+              <span class="card-title" @click="$router.push(`/project/${p.id}/outline`)">{{ p.name }}</span>
               <el-tag size="small">{{ p.genre || '未分类' }}</el-tag>
             </div>
           </template>
-          <div class="card-body">
+          <div class="card-body" @click="$router.push(`/project/${p.id}/outline`)">
             <div class="progress-row">
               <span>进度: {{ p.approved_chapters }}/{{ p.total_chapters }} 章</span>
               <el-progress
@@ -34,6 +33,11 @@
               <el-tag :type="statusType(p.status)">{{ statusText(p.status) }}</el-tag>
               <span class="date">{{ new Date(p.created_at).toLocaleDateString() }}</span>
             </div>
+          </div>
+          <div class="card-actions">
+            <el-button size="small" text type="danger" @click.stop="confirmDelete(p)">
+              <el-icon><Delete /></el-icon> 删除
+            </el-button>
           </div>
         </el-card>
 
@@ -83,7 +87,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useProjectStore } from '../stores/project'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
 const router = useRouter()
 const store = useProjectStore()
@@ -103,6 +107,18 @@ async function create() {
   }
 }
 
+async function confirmDelete(project) {
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除「${project.name}」吗？所有大纲和已生成的章节内容将被永久删除。`,
+      '删除项目',
+      { confirmButtonText: '删除', cancelButtonText: '取消', type: 'error' }
+    )
+    await store.deleteProject(project.id)
+    ElMessage.success('已删除')
+  } catch { /* user cancelled or error */ }
+}
+
 function statusType(s) {
   return s === 'writing' ? 'warning' : s === 'completed' ? 'success' : 'info'
 }
@@ -119,6 +135,7 @@ function statusText(s) {
 .card-header { display: flex; justify-content: space-between; align-items: center; }
 .card-title { font-weight: 600; font-size: 16px; }
 .card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+.card-actions { display: flex; justify-content: flex-end; padding: 4px 0 0; border-top: 1px solid #f0f0f0; margin-top: 8px; }
 .date { color: #999; font-size: 13px; }
 .empty { grid-column: 1 / -1; }
 </style>

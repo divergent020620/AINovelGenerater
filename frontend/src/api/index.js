@@ -20,6 +20,36 @@ export const outlineAPI = {
   deleteNode: (nodeId) => api.delete(`/outline/${nodeId}`),
   reorder: (data) => api.put('/outline/reorder', data),
   suggest: (projectId, data) => api.post(`/projects/${projectId}/outline/suggest`, data),
+  suggestStream: (projectId, data, onChunk, onDone, onError) => {
+    const url = `/api/v1/projects/${projectId}/outline/suggest/stream`
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    }).then(async (resp) => {
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+      const reader = resp.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() || ''
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const event = JSON.parse(line.slice(6))
+              if (event.type === 'chunk') onChunk(event.text)
+              else if (event.type === 'done') onDone(event)
+              else if (event.type === 'error') onError(new Error(event.message))
+            } catch {}
+          }
+        }
+      }
+    })
+  },
 }
 
 export const chapterAPI = {
